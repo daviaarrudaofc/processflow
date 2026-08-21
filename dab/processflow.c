@@ -108,6 +108,19 @@ void executar_tarefa(const char *nome) {
     }
 }
 
+void executar_sequencial(char **partes, int quantidade) {
+    int i;
+
+    if (quantidade < 3) {
+        printf("erro: uso: run sequential <tarefa1> [tarefa2...]\n");
+        return;
+    }
+
+    for (i = 2; i < quantidade; i++) {
+        executar_tarefa(partes[i]);
+    }
+}
+
 int separar_linha(char *linha, char **partes) {
     int quantidade = 0;
     char *pedaco;
@@ -138,10 +151,12 @@ int processar_linha(char *linha) {
     if (strcmp(partes[0], "task") == 0) {
         salvar_tarefa(partes, quantidade);
     } else if (strcmp(partes[0], "run") == 0) {
-        if (quantidade != 2) {
-            printf("erro: por enquanto use: run <nome>\n");
-        } else {
+        if (quantidade >= 2 && strcmp(partes[1], "sequential") == 0) {
+            executar_sequencial(partes, quantidade);
+        } else if (quantidade == 2) {
             executar_tarefa(partes[1]);
+        } else {
+            printf("erro: use: run <nome> ou run sequential <tarefas...>\n");
         }
     } else {
         printf("erro: comando desconhecido: %s\n", partes[0]);

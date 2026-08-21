@@ -10,4 +10,4 @@ clean:
 	rm -f processflow
 
 test: processflow
-	printf "task listar /bin/echo oi\\nrun listar\\nexit\\n" | ./processflow
+	printf "task um /bin/echo um\\ntask dois /bin/echo dois\\nrun sequential um dois\\nexit\\n" | ./processflow

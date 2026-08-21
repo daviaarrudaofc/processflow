@@ -34,7 +34,8 @@ make test
 ```
 
 Nesta primeira parte foram feitos: prompt interativo, leitura de workflow,
-comando `exit`, cadastro com `task` e execucao simples com `run <nome>`.
+comando `exit`, cadastro com `task`, execucao simples com `run <nome>` e
+execucao sequencial com `run sequential tarefa1 tarefa2`.
 
-Ainda faltam as outras partes do enunciado, como sequencial/paralelo, pipe,
+Ainda faltam as outras partes do enunciado, como paralelo, pipe,
 redirecionamento, workdir e jobs em background.
