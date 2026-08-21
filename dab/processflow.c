@@ -1,0 +1,201 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+#define MAX_LINE 512
+#define MAX_ARGS 32
+#define MAX_TASKS 32
+
+typedef struct {
+    char nome[64];
+    char *argumentos[MAX_ARGS];
+    int qtd_argumentos;
+} Tarefa;
+
+Tarefa tarefas[MAX_TASKS];
+int total_tarefas = 0;
+
+void liberar_tarefa(Tarefa *tarefa) {
+    int i;
+
+    for (i = 0; i < tarefa->qtd_argumentos; i++) {
+        free(tarefa->argumentos[i]);
+        tarefa->argumentos[i] = NULL;
+    }
+
+    tarefa->qtd_argumentos = 0;
+    tarefa->nome[0] = '\0';
+}
+
+Tarefa *procurar_tarefa(const char *nome) {
+    int i;
+
+    for (i = 0; i < total_tarefas; i++) {
+        if (strcmp(tarefas[i].nome, nome) == 0) {
+            return &tarefas[i];
+        }
+    }
+
+    return NULL;
+}
+
+void salvar_tarefa(char **partes, int quantidade) {
+    Tarefa *tarefa;
+    int i;
+
+    if (quantidade < 3) {
+        printf("erro: uso: task <nome> <programa> [argumentos...]\n");
+        return;
+    }
+
+    tarefa = procurar_tarefa(partes[1]);
+    if (tarefa == NULL) {
+        if (total_tarefas == MAX_TASKS) {
+            printf("erro: limite de tarefas atingido\n");
+            return;
+        }
+
+        tarefa = &tarefas[total_tarefas++];
+    } else {
+        liberar_tarefa(tarefa);
+    }
+
+    strncpy(tarefa->nome, partes[1], sizeof(tarefa->nome) - 1);
+    tarefa->nome[sizeof(tarefa->nome) - 1] = '\0';
+    tarefa->qtd_argumentos = quantidade - 2;
+
+    for (i = 0; i < tarefa->qtd_argumentos; i++) {
+        tarefa->argumentos[i] = strdup(partes[i + 2]);
+        if (tarefa->argumentos[i] == NULL) {
+            printf("erro: memoria insuficiente\n");
+            tarefa->qtd_argumentos = i;
+            liberar_tarefa(tarefa);
+            return;
+        }
+    }
+
+    tarefa->argumentos[tarefa->qtd_argumentos] = NULL;
+}
+
+void executar_tarefa(const char *nome) {
+    Tarefa *tarefa;
+    pid_t pid;
+
+    tarefa = procurar_tarefa(nome);
+    if (tarefa == NULL) {
+        printf("erro: tarefa nao encontrada: %s\n", nome);
+        return;
+    }
+
+    pid = fork();
+    if (pid < 0) {
+        perror("fork");
+        return;
+    }
+
+    if (pid == 0) {
+        execvp(tarefa->argumentos[0], tarefa->argumentos);
+        perror(tarefa->argumentos[0]);
+        exit(127);
+    }
+
+    if (waitpid(pid, NULL, 0) < 0) {
+        perror("waitpid");
+        return;
+    }
+}
+
+int separar_linha(char *linha, char **partes) {
+    int quantidade = 0;
+    char *pedaco;
+
+    pedaco = strtok(linha, " \t\r\n");
+    while (pedaco != NULL && quantidade < MAX_ARGS - 1) {
+        partes[quantidade++] = pedaco;
+        pedaco = strtok(NULL, " \t\r\n");
+    }
+
+    partes[quantidade] = NULL;
+    return quantidade;
+}
+
+int processar_linha(char *linha) {
+    char *partes[MAX_ARGS];
+    int quantidade;
+
+    quantidade = separar_linha(linha, partes);
+    if (quantidade == 0) {
+        return 1;
+    }
+
+    if (strcmp(partes[0], "exit") == 0) {
+        return 0;
+    }
+
+    if (strcmp(partes[0], "task") == 0) {
+        salvar_tarefa(partes, quantidade);
+    } else if (strcmp(partes[0], "run") == 0) {
+        if (quantidade != 2) {
+            printf("erro: por enquanto use: run <nome>\n");
+        } else {
+            executar_tarefa(partes[1]);
+        }
+    } else {
+        printf("erro: comando desconhecido: %s\n", partes[0]);
+    }
+
+    return 1;
+}
+
+int main(int argc, char **argv) {
+    FILE *entrada = stdin;
+    char linha[MAX_LINE];
+    int modo_interativo = 1;
+    int i;
+
+    if (argc > 2) {
+        printf("erro: uso: ./processflow [workflowFile]\n");
+        return 1;
+    }
+
+    if (argc == 2) {
+        entrada = fopen(argv[1], "r");
+        modo_interativo = 0;
+        if (entrada == NULL) {
+            perror(argv[1]);
+            return 1;
+        }
+    }
+
+    while (1) {
+        if (modo_interativo) {
+            printf("processflow> ");
+            fflush(stdout);
+        }
+
+        if (fgets(linha, sizeof(linha), entrada) == NULL) {
+            break;
+        }
+
+        if (!modo_interativo) {
+            printf("%s", linha);
+        }
+
+        if (!processar_linha(linha)) {
+            break;
+        }
+    }
+
+    if (!modo_interativo) {
+        fclose(entrada);
+    }
+
+    for (i = 0; i < total_tarefas; i++) {
+        liberar_tarefa(&tarefas[i]);
+    }
+
+    return 0;
+}
