@@ -159,6 +159,17 @@ void executar_paralelo(char **partes, int quantidade) {
     }
 }
 
+void alterar_diretorio(char **partes, int quantidade) {
+    if (quantidade != 2) {
+        printf("erro: uso: workdir <diretorio>\n");
+        return;
+    }
+
+    if (chdir(partes[1]) != 0) {
+        perror(partes[1]);
+    }
+}
+
 int separar_linha(char *linha, char **partes) {
     int quantidade = 0;
     char *pedaco;
@@ -188,6 +199,8 @@ int processar_linha(char *linha) {
 
     if (strcmp(partes[0], "task") == 0) {
         salvar_tarefa(partes, quantidade);
+    } else if (strcmp(partes[0], "workdir") == 0) {
+        alterar_diretorio(partes, quantidade);
     } else if (strcmp(partes[0], "run") == 0) {
         if (quantidade >= 2 && strcmp(partes[1], "sequential") == 0) {
             executar_sequencial(partes, quantidade);

@@ -36,7 +36,8 @@ make test
 Nesta primeira parte foram feitos: prompt interativo, leitura de workflow,
 comando `exit`, cadastro com `task`, execucao simples com `run <nome>` e
 execucao sequencial com `run sequential tarefa1 tarefa2` e execucao paralela
-com `run parallel tarefa1 tarefa2`.
+com `run parallel tarefa1 tarefa2`. Tambem foi adicionado o comando
+`workdir <diretorio>` para mudar a pasta usada nas proximas execucoes.
 
 Ainda faltam as outras partes do enunciado, como pipe, redirecionamento,
-workdir e jobs em background.
+e jobs em background.

@@ -10,4 +10,4 @@ clean:
 	rm -f processflow
 
 test: processflow
-	printf "task um /bin/echo um\\ntask dois /bin/echo dois\\nrun parallel um dois\\nexit\\n" | ./processflow
+	printf "workdir /tmp\\ntask pasta /bin/pwd\\nrun pasta\\nexit\\n" | ./processflow
