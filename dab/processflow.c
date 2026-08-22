@@ -121,6 +121,44 @@ void executar_sequencial(char **partes, int quantidade) {
     }
 }
 
+void executar_paralelo(char **partes, int quantidade) {
+    pid_t pids[MAX_ARGS];
+    Tarefa *tarefa;
+    int total_pids = 0;
+    int i;
+
+    if (quantidade < 3) {
+        printf("erro: uso: run parallel <tarefa1> [tarefa2...]\n");
+        return;
+    }
+
+    for (i = 2; i < quantidade; i++) {
+        tarefa = procurar_tarefa(partes[i]);
+        if (tarefa == NULL) {
+            printf("erro: tarefa nao encontrada: %s\n", partes[i]);
+            continue;
+        }
+
+        pids[total_pids] = fork();
+        if (pids[total_pids] < 0) {
+            perror("fork");
+            continue;
+        }
+
+        if (pids[total_pids] == 0) {
+            execvp(tarefa->argumentos[0], tarefa->argumentos);
+            perror(tarefa->argumentos[0]);
+            exit(127);
+        }
+
+        total_pids++;
+    }
+
+    for (i = 0; i < total_pids; i++) {
+        waitpid(pids[i], NULL, 0);
+    }
+}
+
 int separar_linha(char *linha, char **partes) {
     int quantidade = 0;
     char *pedaco;
@@ -153,10 +191,12 @@ int processar_linha(char *linha) {
     } else if (strcmp(partes[0], "run") == 0) {
         if (quantidade >= 2 && strcmp(partes[1], "sequential") == 0) {
             executar_sequencial(partes, quantidade);
+        } else if (quantidade >= 2 && strcmp(partes[1], "parallel") == 0) {
+            executar_paralelo(partes, quantidade);
         } else if (quantidade == 2) {
             executar_tarefa(partes[1]);
         } else {
-            printf("erro: use: run <nome> ou run sequential <tarefas...>\n");
+            printf("erro: use: run <nome>, run sequential ou run parallel\n");
         }
     } else {
         printf("erro: comando desconhecido: %s\n", partes[0]);
