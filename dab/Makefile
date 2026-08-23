@@ -10,4 +10,4 @@ clean:
 	rm -f processflow
 
 test: processflow
-	printf "workdir /tmp\\ntask pasta /bin/pwd\\nrun pasta\\nexit\\n" | ./processflow
+	printf "task teste /bin/echo resultado\\noutput teste saida.txt\\nrun teste\\nexit\\n" | ./processflow

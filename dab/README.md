@@ -37,7 +37,8 @@ Nesta primeira parte foram feitos: prompt interativo, leitura de workflow,
 comando `exit`, cadastro com `task`, execucao simples com `run <nome>` e
 execucao sequencial com `run sequential tarefa1 tarefa2` e execucao paralela
 com `run parallel tarefa1 tarefa2`. Tambem foi adicionado o comando
-`workdir <diretorio>` para mudar a pasta usada nas proximas execucoes.
+`workdir <diretorio>` para mudar a pasta usada nas proximas execucoes e
+`output <tarefa> <arquivo>` para salvar a saida de uma tarefa em arquivo.
 
-Ainda faltam as outras partes do enunciado, como pipe, redirecionamento,
-e jobs em background.
+Ainda faltam as outras partes do enunciado, como pipe, entrada por arquivo,
+append e jobs em background.
