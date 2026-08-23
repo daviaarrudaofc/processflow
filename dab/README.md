@@ -41,6 +41,7 @@ com `run parallel tarefa1 tarefa2`. Tambem foi adicionado o comando
 `output <tarefa> <arquivo>` para salvar a saida de uma tarefa em arquivo.
 Depois foram adicionados `input <tarefa> <arquivo>`, `append <tarefa> <arquivo>`
 e `run pipe tarefa1 tarefa2` para ligar a saida de uma tarefa na entrada da
-proxima.
+proxima. Por fim, foi iniciada a parte de background com `start <tarefa>`,
+`jobs` e `wait <jobId>`.
 
-Ainda faltam as outras partes do enunciado, principalmente jobs em background.
+Ainda podem ser melhorados os tratamentos de erro e os testes.

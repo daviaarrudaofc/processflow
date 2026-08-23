@@ -9,6 +9,7 @@
 #define MAX_LINE 512
 #define MAX_ARGS 32
 #define MAX_TASKS 32
+#define MAX_JOBS 32
 
 typedef struct {
     char nome[64];
@@ -19,8 +20,18 @@ typedef struct {
     int qtd_argumentos;
 } Tarefa;
 
+typedef struct {
+    int id;
+    pid_t pid;
+    char nome_tarefa[64];
+    int rodando;
+} Job;
+
 Tarefa tarefas[MAX_TASKS];
 int total_tarefas = 0;
+Job jobs[MAX_JOBS];
+int total_jobs = 0;
+int proximo_job = 1;
 
 void liberar_tarefa(Tarefa *tarefa) {
     int i;
@@ -336,6 +347,121 @@ void executar_pipe(char **partes, int quantidade) {
     }
 }
 
+Job *procurar_job(int id) {
+    int i;
+
+    for (i = 0; i < total_jobs; i++) {
+        if (jobs[i].id == id) {
+            return &jobs[i];
+        }
+    }
+
+    return NULL;
+}
+
+void atualizar_jobs() {
+    int i;
+    pid_t retorno;
+
+    for (i = 0; i < total_jobs; i++) {
+        if (jobs[i].rodando) {
+            retorno = waitpid(jobs[i].pid, NULL, WNOHANG);
+            if (retorno > 0) {
+                jobs[i].rodando = 0;
+            }
+        }
+    }
+}
+
+void iniciar_background(char **partes, int quantidade) {
+    Tarefa *tarefa;
+    pid_t pid;
+
+    if (quantidade != 2) {
+        printf("erro: uso: start <tarefa>\n");
+        return;
+    }
+
+    if (total_jobs == MAX_JOBS) {
+        printf("erro: limite de jobs atingido\n");
+        return;
+    }
+
+    tarefa = procurar_tarefa(partes[1]);
+    if (tarefa == NULL) {
+        printf("erro: tarefa nao encontrada: %s\n", partes[1]);
+        return;
+    }
+
+    pid = fork();
+    if (pid < 0) {
+        perror("fork");
+        return;
+    }
+
+    if (pid == 0) {
+        redirecionar_entrada(tarefa);
+        redirecionar_saida(tarefa);
+        execvp(tarefa->argumentos[0], tarefa->argumentos);
+        perror(tarefa->argumentos[0]);
+        exit(127);
+    }
+
+    jobs[total_jobs].id = proximo_job;
+    jobs[total_jobs].pid = pid;
+    jobs[total_jobs].rodando = 1;
+    strncpy(jobs[total_jobs].nome_tarefa, tarefa->nome, sizeof(jobs[total_jobs].nome_tarefa) - 1);
+    jobs[total_jobs].nome_tarefa[sizeof(jobs[total_jobs].nome_tarefa) - 1] = '\0';
+
+    printf("[%d] %d\n", proximo_job, pid);
+
+    total_jobs++;
+    proximo_job++;
+}
+
+void listar_jobs() {
+    int i;
+
+    atualizar_jobs();
+
+    for (i = 0; i < total_jobs; i++) {
+        if (jobs[i].rodando) {
+            printf("[%d] %d rodando %s\n", jobs[i].id, jobs[i].pid, jobs[i].nome_tarefa);
+        } else {
+            printf("[%d] %d finalizado %s\n", jobs[i].id, jobs[i].pid, jobs[i].nome_tarefa);
+        }
+    }
+}
+
+void esperar_job(char **partes, int quantidade) {
+    Job *job;
+    int id;
+
+    if (quantidade != 2) {
+        printf("erro: uso: wait <jobId>\n");
+        return;
+    }
+
+    id = atoi(partes[1]);
+    job = procurar_job(id);
+    if (job == NULL) {
+        printf("erro: job nao encontrado: %s\n", partes[1]);
+        return;
+    }
+
+    if (!job->rodando) {
+        printf("job %d ja finalizado\n", job->id);
+        return;
+    }
+
+    if (waitpid(job->pid, NULL, 0) < 0) {
+        perror("waitpid");
+        return;
+    }
+
+    job->rodando = 0;
+}
+
 void alterar_diretorio(char **partes, int quantidade) {
     if (quantidade != 2) {
         printf("erro: uso: workdir <diretorio>\n");
@@ -376,6 +502,12 @@ int processar_linha(char *linha) {
 
     if (strcmp(partes[0], "task") == 0) {
         salvar_tarefa(partes, quantidade);
+    } else if (strcmp(partes[0], "start") == 0) {
+        iniciar_background(partes, quantidade);
+    } else if (strcmp(partes[0], "jobs") == 0) {
+        listar_jobs();
+    } else if (strcmp(partes[0], "wait") == 0) {
+        esperar_job(partes, quantidade);
     } else if (strcmp(partes[0], "workdir") == 0) {
         alterar_diretorio(partes, quantidade);
     } else if (strcmp(partes[0], "input") == 0) {
@@ -424,6 +556,8 @@ int main(int argc, char **argv) {
     }
 
     while (1) {
+        atualizar_jobs();
+
         if (modo_interativo) {
             printf("processflow> ");
             fflush(stdout);

@@ -10,4 +10,4 @@ clean:
 	rm -f processflow
 
 test: processflow
-	printf "task listar /bin/echo banana abacaxi\\ntask trocar /usr/bin/tr a-z A-Z\\ntask contar /usr/bin/wc -w\\noutput contar saida.txt\\nrun pipe listar trocar contar\\nexit\\n" | ./processflow
+	printf "task espera /bin/sleep 1\\nstart espera\\njobs\\nwait 1\\njobs\\nexit\\n" | ./processflow
