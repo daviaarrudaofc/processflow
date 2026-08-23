@@ -12,7 +12,9 @@
 
 typedef struct {
     char nome[64];
+    char arquivo_entrada[128];
     char arquivo_saida[128];
+    int usar_append;
     char *argumentos[MAX_ARGS];
     int qtd_argumentos;
 } Tarefa;
@@ -30,7 +32,9 @@ void liberar_tarefa(Tarefa *tarefa) {
 
     tarefa->qtd_argumentos = 0;
     tarefa->nome[0] = '\0';
+    tarefa->arquivo_entrada[0] = '\0';
     tarefa->arquivo_saida[0] = '\0';
+    tarefa->usar_append = 0;
 }
 
 Tarefa *procurar_tarefa(const char *nome) {
@@ -68,7 +72,9 @@ void salvar_tarefa(char **partes, int quantidade) {
 
     strncpy(tarefa->nome, partes[1], sizeof(tarefa->nome) - 1);
     tarefa->nome[sizeof(tarefa->nome) - 1] = '\0';
+    tarefa->arquivo_entrada[0] = '\0';
     tarefa->arquivo_saida[0] = '\0';
+    tarefa->usar_append = 0;
     tarefa->qtd_argumentos = quantidade - 2;
 
     for (i = 0; i < tarefa->qtd_argumentos; i++) {
@@ -84,14 +90,44 @@ void salvar_tarefa(char **partes, int quantidade) {
     tarefa->argumentos[tarefa->qtd_argumentos] = NULL;
 }
 
+void redirecionar_entrada(Tarefa *tarefa) {
+    int arquivo;
+
+    if (tarefa->arquivo_entrada[0] == '\0') {
+        return;
+    }
+
+    arquivo = open(tarefa->arquivo_entrada, O_RDONLY);
+    if (arquivo < 0) {
+        perror(tarefa->arquivo_entrada);
+        exit(1);
+    }
+
+    if (dup2(arquivo, STDIN_FILENO) < 0) {
+        perror("dup2");
+        close(arquivo);
+        exit(1);
+    }
+
+    close(arquivo);
+}
+
 void redirecionar_saida(Tarefa *tarefa) {
     int arquivo;
+    int modo;
 
     if (tarefa->arquivo_saida[0] == '\0') {
         return;
     }
 
-    arquivo = open(tarefa->arquivo_saida, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    modo = O_WRONLY | O_CREAT;
+    if (tarefa->usar_append) {
+        modo = modo | O_APPEND;
+    } else {
+        modo = modo | O_TRUNC;
+    }
+
+    arquivo = open(tarefa->arquivo_saida, modo, 0644);
     if (arquivo < 0) {
         perror(tarefa->arquivo_saida);
         exit(1);
@@ -106,11 +142,33 @@ void redirecionar_saida(Tarefa *tarefa) {
     close(arquivo);
 }
 
-void definir_saida(char **partes, int quantidade) {
+void definir_entrada(char **partes, int quantidade) {
     Tarefa *tarefa;
 
     if (quantidade != 3) {
-        printf("erro: uso: output <tarefa> <arquivo>\n");
+        printf("erro: uso: input <tarefa> <arquivo>\n");
+        return;
+    }
+
+    tarefa = procurar_tarefa(partes[1]);
+    if (tarefa == NULL) {
+        printf("erro: tarefa nao encontrada: %s\n", partes[1]);
+        return;
+    }
+
+    strncpy(tarefa->arquivo_entrada, partes[2], sizeof(tarefa->arquivo_entrada) - 1);
+    tarefa->arquivo_entrada[sizeof(tarefa->arquivo_entrada) - 1] = '\0';
+}
+
+void definir_saida(char **partes, int quantidade, int append) {
+    Tarefa *tarefa;
+
+    if (quantidade != 3) {
+        if (append) {
+            printf("erro: uso: append <tarefa> <arquivo>\n");
+        } else {
+            printf("erro: uso: output <tarefa> <arquivo>\n");
+        }
         return;
     }
 
@@ -122,6 +180,7 @@ void definir_saida(char **partes, int quantidade) {
 
     strncpy(tarefa->arquivo_saida, partes[2], sizeof(tarefa->arquivo_saida) - 1);
     tarefa->arquivo_saida[sizeof(tarefa->arquivo_saida) - 1] = '\0';
+    tarefa->usar_append = append;
 }
 
 void executar_tarefa(const char *nome) {
@@ -141,6 +200,7 @@ void executar_tarefa(const char *nome) {
     }
 
     if (pid == 0) {
+        redirecionar_entrada(tarefa);
         redirecionar_saida(tarefa);
         execvp(tarefa->argumentos[0], tarefa->argumentos);
         perror(tarefa->argumentos[0]);
@@ -191,6 +251,7 @@ void executar_paralelo(char **partes, int quantidade) {
         }
 
         if (pids[total_pids] == 0) {
+            redirecionar_entrada(tarefa);
             redirecionar_saida(tarefa);
             execvp(tarefa->argumentos[0], tarefa->argumentos);
             perror(tarefa->argumentos[0]);
@@ -201,6 +262,76 @@ void executar_paralelo(char **partes, int quantidade) {
     }
 
     for (i = 0; i < total_pids; i++) {
+        waitpid(pids[i], NULL, 0);
+    }
+}
+
+void executar_pipe(char **partes, int quantidade) {
+    Tarefa *lista[MAX_ARGS];
+    pid_t pids[MAX_ARGS];
+    int canos[MAX_ARGS][2];
+    int total;
+    int i;
+    int j;
+
+    if (quantidade < 4) {
+        printf("erro: uso: run pipe <tarefa1> <tarefa2> [tarefa3...]\n");
+        return;
+    }
+
+    total = quantidade - 2;
+    for (i = 0; i < total; i++) {
+        lista[i] = procurar_tarefa(partes[i + 2]);
+        if (lista[i] == NULL) {
+            printf("erro: tarefa nao encontrada: %s\n", partes[i + 2]);
+            return;
+        }
+    }
+
+    for (i = 0; i < total - 1; i++) {
+        if (pipe(canos[i]) < 0) {
+            perror("pipe");
+            return;
+        }
+    }
+
+    for (i = 0; i < total; i++) {
+        pids[i] = fork();
+        if (pids[i] < 0) {
+            perror("fork");
+            return;
+        }
+
+        if (pids[i] == 0) {
+            if (i == 0) {
+                redirecionar_entrada(lista[i]);
+            } else {
+                dup2(canos[i - 1][0], STDIN_FILENO);
+            }
+
+            if (i == total - 1) {
+                redirecionar_saida(lista[i]);
+            } else {
+                dup2(canos[i][1], STDOUT_FILENO);
+            }
+
+            for (j = 0; j < total - 1; j++) {
+                close(canos[j][0]);
+                close(canos[j][1]);
+            }
+
+            execvp(lista[i]->argumentos[0], lista[i]->argumentos);
+            perror(lista[i]->argumentos[0]);
+            exit(127);
+        }
+    }
+
+    for (i = 0; i < total - 1; i++) {
+        close(canos[i][0]);
+        close(canos[i][1]);
+    }
+
+    for (i = 0; i < total; i++) {
         waitpid(pids[i], NULL, 0);
     }
 }
@@ -247,17 +378,23 @@ int processar_linha(char *linha) {
         salvar_tarefa(partes, quantidade);
     } else if (strcmp(partes[0], "workdir") == 0) {
         alterar_diretorio(partes, quantidade);
+    } else if (strcmp(partes[0], "input") == 0) {
+        definir_entrada(partes, quantidade);
     } else if (strcmp(partes[0], "output") == 0) {
-        definir_saida(partes, quantidade);
+        definir_saida(partes, quantidade, 0);
+    } else if (strcmp(partes[0], "append") == 0) {
+        definir_saida(partes, quantidade, 1);
     } else if (strcmp(partes[0], "run") == 0) {
         if (quantidade >= 2 && strcmp(partes[1], "sequential") == 0) {
             executar_sequencial(partes, quantidade);
         } else if (quantidade >= 2 && strcmp(partes[1], "parallel") == 0) {
             executar_paralelo(partes, quantidade);
+        } else if (quantidade >= 2 && strcmp(partes[1], "pipe") == 0) {
+            executar_pipe(partes, quantidade);
         } else if (quantidade == 2) {
             executar_tarefa(partes[1]);
         } else {
-            printf("erro: use: run <nome>, run sequential ou run parallel\n");
+            printf("erro: use: run <nome>, run sequential, run parallel ou run pipe\n");
         }
     } else {
         printf("erro: comando desconhecido: %s\n", partes[0]);

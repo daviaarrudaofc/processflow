@@ -39,6 +39,8 @@ execucao sequencial com `run sequential tarefa1 tarefa2` e execucao paralela
 com `run parallel tarefa1 tarefa2`. Tambem foi adicionado o comando
 `workdir <diretorio>` para mudar a pasta usada nas proximas execucoes e
 `output <tarefa> <arquivo>` para salvar a saida de uma tarefa em arquivo.
+Depois foram adicionados `input <tarefa> <arquivo>`, `append <tarefa> <arquivo>`
+e `run pipe tarefa1 tarefa2` para ligar a saida de uma tarefa na entrada da
+proxima.
 
-Ainda faltam as outras partes do enunciado, como pipe, entrada por arquivo,
-append e jobs em background.
+Ainda faltam as outras partes do enunciado, principalmente jobs em background.
