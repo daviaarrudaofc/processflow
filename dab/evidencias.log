@@ -1,0 +1,35 @@
+Script started on 2026-08-23 21:11:54-03:00 [TERM="xterm-256color" TTY="/dev/pts/2" COLUMNS="152" LINES="9"]
+[?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ date
+[?2004lSun Aug 23 21:11:58 -03 2026
+[?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ whoami
+[?2004ldavia
+[?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ pwd
+[?2004l/mnt/c/Users/davia/Desktop/implementação1/processflow/dab
+[?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ make clena
+[?2004lmake: *** No rule to make target 'clena'.  Stop.
+[?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ make clean
+[?2004lrm -f processflow
+[?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ make
+[?2004lgcc -Wall -Wextra -g processflow.c -o processflow
+[?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ make test
+[?2004lprintf "task espera /bin/sleep 1\\nstart espera\\njobs\\nwait 1\\njobs\\nexit\\n" | ./processflow
+processflow> processflow> [1] 527
+processflow> [1] 527 rodando espera
+processflow> processflow> [1] 527 finalizado espera
+processflow> [?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ [7mprintf "task oi /bin/echo ola\nrun oi\nexit\n" | ./processflow[27mprintf "task oi /bin/echo ola\nrun oi\nexit\n" | ./processflow
+[?2004lprocessflow> processflow> ola
+processflow> [?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ [7mprintf "task um /bin/echo um\ntask dois /bin/echo dois\nrun sequential u[27m[7mm[27m[7m dois\nexit\n" | ./processflow[27m[A]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ printf "task um /bin/echo um\ntask dois /bin/echo dois\nrun sequential um dois\nexit\n" | ./processflow
+[?2004lprocessflow> processflow> processflow> um
+dois
+processflow> [?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ [7mprintf "task um /bin/echo um\ntask dois /bin/echo dois\nrun parallel um [27m[7md[27m[7mois\nexit\n" | ./processflow[27m[A]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ printf "task um /bin/echo um\ntask dois /bin/echo dois\nrun parallel um dois\nexit\n" | ./processflow
+[?2004lprocessflow> processflow> processflow> um
+dois
+processflow> [?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ [7mprintf "task listar /bin/echo banana abacaxi\ntask trocar /usr/bin/tr a-[27m[7mz[27m[7m A-Z\ntask contar /usr/bin/wc -w\noutput contar saida.txt\nrun pipe listar trocar contar\nexit\n" | ./processflow[27m[Aprintf "task listar /bin/echo banana abacaxi\ntask trocar /usr/bin/tr a-z A-Z\ntask contar /usr/bin/wc -w\noutput contar saida.txt\nrun pipe listar trocar contar\nexit\n" | ./processflow
+[?2004lprocessflow> processflow> processflow> processflow> processflow> processflow> [?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ [7mcat saida.txt[27mcat saida.txt
+[?2004l2
+[?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ [7mprintf "workdir /tmp\ntask pasta /bin/pwd\nrun pasta\nexit\n" | ./proces[27m[7ms[27m[7mflow[27m[A]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ printf "workdir /tmp\ntask pasta /bin/pwd\nrun pasta\nexit\n" | ./processflow
+[?2004lprocessflow> processflow> processflow> /tmp
+processflow> [?2004h]0;davia@DELLDAVIARRUDA: /mnt/c/Users/davia/Desktop/implementação1/processflow/dab[01;32mdavia@DELLDAVIARRUDA[00m:[01;34m/mnt/c/Users/davia/Desktop/implementação1/processflow/dab[00m$ [7mexit[27mexit
+[?2004lexit
+
+Script done on 2026-08-23 21:13:41-03:00 [COMMAND_EXIT_CODE="0"]
